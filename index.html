@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pembuat Kop Surat dan Surat Resmi</title>
-<meta name="claude:search" content="Alat pembuat surat resmi berbahasa Indonesia: kop surat dengan logo, nomor surat otomatis (nomor/kode/bulan romawi/tahun), isi surat, tanda tangan, dan tembusan, dengan pratinjau kertas A4 yang bisa diekspor ke PDF. Mirip generator surat atau template surat dinas.">
+<meta name="claude:search" content="Alat pembuat surat resmi dan surat lamaran kerja berbahasa Indonesia, dengan template siap pakai: kop surat dengan logo, nomor surat otomatis (nomor/kode/bulan romawi/tahun), isi surat, tanda tangan, dan tembusan, dengan pratinjau kertas A4 yang bisa diekspor ke PDF. Mirip generator surat atau template surat dinas.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#667085;--bd:#d9dde5;--ac:#2f5bea;--acx:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -44,6 +44,9 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .sign .sp{height:24mm;display:flex;align-items:center;justify-content:center}
 .sign img{max-height:24mm;max-width:60mm}
 .sign u{font-weight:bold}
+body.lam .only-res{display:none!important}
+body:not(.lam) .only-lam{display:none!important}
+.bio{margin:0 0 8px 12mm}.bio td:first-child{white-space:nowrap}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff}
@@ -58,7 +61,8 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 <body>
 <div class="app">
 <div class="panel" id="form">
- <h1>Pembuat Surat Resmi</h1>
+ <h1>Pembuat Surat</h1>
+ <label>Jenis surat</label><select id="mode"><option value="resmi">Surat resmi (dengan kop)</option><option value="lam">Surat lamaran kerja</option></select>
  <details open><summary>0. Template surat</summary>
   <label>Template</label><select id="tpl"></select>
   <div class="bar"><button class="p" id="tapply">Pakai template</button><button id="tdel">Hapus template saya</button></div>
@@ -66,7 +70,21 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
   <div class="row"><input id="tname" placeholder="mis. Penawaran Banner"><button id="tsave">Simpan template</button></div>
   <div class="hint">Template menyimpan kode surat, perihal, tujuan, pembuka, isi, dan penutup. Teks dalam [kurung siku] tinggal diganti.</div>
  </details>
- <details open><summary>1. Kop surat</summary>
+ <details open class="only-lam"><summary>Data pelamar</summary>
+  <label>Nama lengkap</label><input id="pn" value="Nama Lengkap Anda">
+  <div class="row"><div><label>Tempat, tanggal lahir</label><input id="pttl" value="Jakarta, 1 Januari 2000"></div><div><label>Pendidikan terakhir</label><input id="ppd" value="S1 [Jurusan], [Universitas]"></div></div>
+  <label>Alamat</label><textarea id="pal">Jl. Contoh No. 1, Kota</textarea>
+  <div class="row"><div><label>No. HP</label><input id="php" value="0812-3456-7890"></div><div><label>Email</label><input id="pem" value="nama@email.com"></div></div>
+  <label>Blok biodata di dalam surat</label><select id="pbio"><option value="1">Tampilkan (gaya klasik)</option><option value="0">Tanpa blok biodata (gaya modern)</option></select>
+  <label>Daftar lampiran (satu per baris)</label><textarea id="plamp" style="min-height:100px">Curriculum Vitae (CV)
+Fotokopi ijazah dan transkrip nilai
+Fotokopi KTP
+Pas foto terbaru
+Sertifikat pendukung</textarea>
+  <label>Gambar tanda tangan (opsional)</label><input type="file" id="ttd2" accept="image/*">
+  <div class="hint">Kota, tanggal, perihal, tujuan, dan isi surat diatur di bagian bawah.</div>
+ </details>
+ <details open class="only-res"><summary>1. Kop surat</summary>
   <label>Logo (opsional)</label><input type="file" id="logo" accept="image/*">
   <label>Nama instansi / perusahaan</label><input id="org" value="NAMA PERUSAHAAN ANDA">
   <label>Tagline / bidang usaha</label><input id="tag" value="Bergerak di bidang jasa dan perdagangan">
@@ -76,15 +94,15 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
   <select id="lay"><option value="left">Logo di kiri, teks di tengah</option><option value="center">Semua rata tengah</option></select>
  </details>
  <details open><summary>2. Nomor dan tanggal</summary>
-  <div class="row3">
+  <div class="row3 only-res">
    <div><label>No. urut</label><input id="nu" value="001"></div>
    <div><label>Kode</label><input id="kode" value="SK"></div>
    <div><label>Kode instansi</label><input id="ins" value="PT"></div>
   </div>
   <div class="row"><div><label>Tanggal</label><input type="date" id="tgl"></div><div><label>Kota</label><input id="kota" value="Jakarta"></div></div>
-  <div class="hint" id="nomorHint"></div>
-  <label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="auto" checked style="width:auto"> Naikkan nomor urut otomatis setelah unduh PDF</label>
-  <div class="row"><div><label>Lampiran</label><input id="lamp" value="-"></div><div><label>Sifat</label><input id="sifat" value="Biasa"></div></div>
+  <div class="hint only-res" id="nomorHint"></div>
+  <label class="only-res" style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="auto" checked style="width:auto"> Naikkan nomor urut otomatis setelah unduh PDF</label>
+  <div class="row only-res"><div><label>Lampiran</label><input id="lamp" value="-"></div><div><label>Sifat</label><input id="sifat" value="Biasa"></div></div>
   <label>Perihal</label><input id="hal" value="Pemberitahuan">
  </details>
  <details open><summary>3. Tujuan dan isi</summary>
@@ -98,7 +116,7 @@ di Tempat</textarea>
 Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</textarea>
   <label>Penutup</label><input id="tutup" value="Hormat kami,">
  </details>
- <details><summary>4. Tanda tangan dan tembusan</summary>
+ <details class="only-res"><summary>4. Tanda tangan dan tembusan</summary>
   <label>Jabatan penandatangan</label><input id="jab" value="Direktur">
   <label>Nama penandatangan</label><input id="nama" value="Nama Lengkap">
   <label>NIP / keterangan (opsional)</label><input id="nip" value="">
@@ -114,7 +132,7 @@ Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapka
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const F=['org','tag','addr','kont','lay','nu','kode','ins','tgl','kota','lamp','sifat','hal','tuj','buka','isi','tutup','jab','nama','nip','tem'];
+const F=['org','tag','addr','kont','lay','nu','kode','ins','tgl','kota','lamp','sifat','hal','tuj','buka','isi','tutup','jab','nama','nip','tem','mode','pn','pttl','ppd','pal','php','pem','pbio','plamp'];
 let logo='',ttd='';
 const rom=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -122,6 +140,7 @@ const nl=s=>esc(s).replace(/\n/g,'<br>');
 function d(){const v=$('tgl').value;return v?new Date(v+'T00:00:00'):new Date()}
 function nomor(){const t=d();return `${$('nu').value}/${$('kode').value}/${$('ins').value}/${rom[t.getMonth()]}/${t.getFullYear()}`}
 function render(){
+ if(document.body.classList.contains('lam')){renderLam();return}
  const t=d(),tg=t.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
  $('nomorHint').textContent='Nomor surat: '+nomor();
  const paras=$('isi').value.split(/\n\s*\n/).filter(x=>x.trim()).map(p=>`<p>${nl(p.trim())}</p>`).join('');
@@ -159,7 +178,7 @@ async function dl(name,blob){
  if(DL){try{await DL.save({filename:name,data:blob});msg('Tersimpan: '+name);return true}catch(e){msg(e&&e.code==='declined'?'Unduhan dibatalkan.':'Gagal menyimpan file.');return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Diunduh: '+name);return true;
 }
-const fname=ext=>('surat-'+nomor().replace(/[\/\\]+/g,'-')+'.'+ext);
+const fname=ext=>mode()==='lam'?('lamaran-'+($('pn').value.trim().replace(/[^\w-]+/g,'-')||'surat')+'.'+ext):('surat-'+nomor().replace(/[\/\\]+/g,'-')+'.'+ext);
 async function pdf(){
  if(!window.html2pdf){msg('Library PDF belum termuat, coba lagi sebentar.');return}
  msg('Membuat PDF...');
@@ -168,7 +187,7 @@ async function pdf(){
  host.appendChild(c);document.body.appendChild(host);
  try{
   const blob=await html2pdf().set({margin:[18,20,18,20],image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.sign','tr']}}).from(c).outputPdf('blob');
-  if(await dl(fname('pdf'),blob)&&$('auto').checked)bump();
+  if(await dl(fname('pdf'),blob)&&$('auto').checked&&mode()!=='lam')bump();
  }catch(e){msg('Gagal membuat PDF.')}finally{host.remove()}
 }
 function bump(){const m=$('nu').value.match(/^(\D*)(\d+)(\D*)$/);if(!m)return;$('nu').value=m[1]+String(+m[2]+1).padStart(m[2].length,'0')+m[3];render();msg('PDF tersimpan. Nomor surat berikutnya: '+nomor())}
@@ -240,20 +259,75 @@ Mohon pembayaran dapat dilakukan ke rekening [bank, nomor rekening, atas nama] p
 
 Demikian kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.`,tutup:'Hormat kami,'}
 ];
+const LL=`Curriculum Vitae (CV)
+Fotokopi ijazah dan transkrip nilai
+Fotokopi KTP
+Pas foto terbaru
+Sertifikat pendukung`;
+const TFL=['pbio','plamp'];
+const lam=(n,pbio,isi)=>({n,m:'lam',hal:'Lamaran Pekerjaan sebagai [Posisi]',tuj:`HRD / Personalia [Nama Perusahaan]
+[Alamat Perusahaan]
+di Tempat`,buka:'Dengan hormat,',tutup:'Hormat saya,',pbio,plamp:LL,isi});
+const KI=`Berdasarkan informasi lowongan yang saya peroleh dari [sumber informasi], bahwa perusahaan Bapak/Ibu membutuhkan tenaga [posisi], maka saya yang bertanda tangan di bawah ini:`;
+const KP=`Demikian surat lamaran ini saya buat dengan sebenarnya. Besar harapan saya untuk diberi kesempatan mengikuti wawancara. Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.`;
+TPL.push(
+lam('Lamaran Klasik - Fresh Graduate','1',KI+`
+
+Bermaksud mengajukan lamaran untuk mengisi posisi tersebut. Saya baru menyelesaikan pendidikan di [jurusan, universitas] dan memiliki kemampuan [keahlian utama]. Saya memiliki semangat belajar yang tinggi, mampu bekerja sama dalam tim, serta bersedia ditempatkan sesuai kebutuhan perusahaan.
+
+`+KP),
+lam('Lamaran Klasik - Berpengalaman','1',KI+`
+
+Bermaksud mengajukan lamaran untuk posisi tersebut. Saya memiliki pengalaman kerja selama [jumlah] tahun sebagai [jabatan terakhir] di [perusahaan terakhir], dengan keahlian di bidang [keahlian utama]. Saya yakin pengalaman tersebut dapat memberikan kontribusi bagi perkembangan perusahaan Bapak/Ibu.
+
+`+KP),
+lam('Lamaran Modern - Fresh Graduate','0',`Saya menulis untuk melamar posisi [posisi] di [nama perusahaan] yang saya ketahui dari [sumber informasi]. Saya lulusan [jurusan, universitas] dan tertarik bergabung karena [alasan tertarik pada perusahaan].
+
+Selama kuliah, saya [pengalaman organisasi/proyek/magang] yang melatih kemampuan [skill 1] dan [skill 2]. Salah satu pencapaian saya adalah [pencapaian terukur]. Saya siap belajar dengan cepat dan berkontribusi sejak hari pertama.
+
+Rincian kualifikasi saya ada di CV terlampir. Saya senang berdiskusi lebih lanjut melalui wawancara dan dapat dihubungi lewat kontak di bawah tanda tangan. Terima kasih atas waktu dan pertimbangan Bapak/Ibu.`),
+lam('Lamaran Modern - Berpengalaman','0',`Saya menulis untuk melamar posisi [posisi] di [nama perusahaan]. Dengan pengalaman [jumlah] tahun di bidang [bidang], saya yakin dapat membantu perusahaan Bapak/Ibu mencapai [target atau kebutuhan perusahaan].
+
+Pada posisi terakhir sebagai [jabatan] di [perusahaan], saya [tanggung jawab utama] dan berhasil [pencapaian terukur, mis. meningkatkan penjualan 30%]. Keahlian saya meliputi [skill 1], [skill 2], dan [skill 3].
+
+Rincian pengalaman saya ada di CV terlampir. Saya terbuka untuk wawancara kapan saja dan dapat dihubungi lewat kontak di bawah tanda tangan. Terima kasih atas waktu dan pertimbangan Bapak/Ibu.`)
+);
 let CT=[];
 function ldT(){try{CT=JSON.parse(localStorage.getItem('surat-tpl-v1')||'[]')}catch(e){CT=[]}if(!Array.isArray(CT))CT=[]}
 function svT(){try{localStorage.setItem('surat-tpl-v1',JSON.stringify(CT))}catch(e){msg('Template tidak bisa disimpan di browser ini.')}}
 function fillT(){const s=$('tpl'),cur=s.value;s.innerHTML='<option value="">- Pilih template -</option><optgroup label="Bawaan">'+TPL.map((t,i)=>`<option value="b${i}">${esc(t.n)}</option>`).join('')+'</optgroup>'+(CT.length?'<optgroup label="Template saya">'+CT.map((t,i)=>`<option value="c${i}">${esc(String(t.n))}</option>`).join('')+'</optgroup>':'');s.value=cur}
 function getT(v){if(!v)return null;return v[0]==='b'?TPL[+v.slice(1)]:CT[+v.slice(1)]}
-$('tapply').onclick=()=>{const t=getT($('tpl').value);if(!t){msg('Pilih template dulu.');return}TF.forEach(k=>{if(typeof t[k]==='string')$(k).value=t[k]});render();msg('Template dipakai: '+t.n)};
-$('tsave').onclick=()=>{const n=$('tname').value.trim();if(!n){msg('Isi nama template dulu.');return}const t={n};TF.forEach(k=>t[k]=$(k).value);const i=CT.findIndex(x=>x.n===n);if(i>=0)CT[i]=t;else CT.push(t);svT();fillT();$('tpl').value='c'+(i>=0?i:CT.length-1);$('tname').value='';msg('Template disimpan: '+n)};
+$('tapply').onclick=()=>{const t=getT($('tpl').value);if(!t){msg('Pilih template dulu.');return}setMode(t.m||'resmi');TF.concat(TFL).forEach(k=>{if(typeof t[k]==='string')$(k).value=t[k]});render();msg('Template dipakai: '+t.n)};
+$('tsave').onclick=()=>{const n=$('tname').value.trim();if(!n){msg('Isi nama template dulu.');return}const t={n,m:mode()};TF.concat(mode()==='lam'?TFL:[]).forEach(k=>t[k]=$(k).value);const i=CT.findIndex(x=>x.n===n);if(i>=0)CT[i]=t;else CT.push(t);svT();fillT();$('tpl').value='c'+(i>=0?i:CT.length-1);$('tname').value='';msg('Template disimpan: '+n)};
 $('tdel').onclick=()=>{const v=$('tpl').value;if(!v||v[0]!=='c'){msg('Pilih salah satu template buatanmu untuk dihapus.');return}const i=+v.slice(1),t=CT[i];CT.splice(i,1);svT();fillT();msg('Template dihapus: '+(t?t.n:''))};
+function mode(){return $('mode').value}
+function setMode(m){$('mode').value=m;document.body.classList.toggle('lam',m==='lam')}
+function renderLam(){
+ const t=d(),tg=t.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+ const L=$('plamp').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ const ps=$('isi').value.split(/\n\s*\n/).filter(x=>x.trim()).map(p=>`<p>${nl(p.trim())}</p>`);
+ const rows=[['Nama','pn'],['Tempat/Tgl. Lahir','pttl'],['Pendidikan Terakhir','ppd'],['Alamat','pal'],['No. HP','php'],['Email','pem']].filter(r=>$(r[1]).value.trim());
+ const bio=$('pbio').value==='1'&&rows.length?`<table class="meta bio">${rows.map(r=>`<tr><td>${r[0]}</td><td>:</td><td>${nl($(r[1]).value)}</td></tr>`).join('')}</table>`:'';
+ const lp=L.length?`<p class="ni">Sebagai bahan pertimbangan, bersama surat ini saya lampirkan:</p><ol style="margin:0 0 8px;padding-left:22px">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'';
+ const out=[];
+ ps.forEach((p,i)=>{if(ps.length>1&&i===ps.length-1)out.push(lp);out.push(p);if(i===0)out.push(bio)});
+ if(ps.length<2)out.push(lp);
+ const ct=[$('php').value.trim(),$('pem').value.trim()].filter(Boolean).join(' | ');
+ $('paper').innerHTML=`<div class="right">${esc($('kota').value)}, ${tg}</div>
+ <table class="meta"><tr><td>Lampiran</td><td>:</td><td>${L.length?L.length+' berkas':'-'}</td></tr><tr><td>Perihal</td><td>:</td><td><b>${esc($('hal').value)}</b></td></tr></table>
+ <p style="margin:12px 0">Kepada Yth.<br>${nl($('tuj').value)}</p>
+ <div class="body"><p class="ni">${esc($('buka').value)}</p>${out.join('')}</div>
+ <div class="sign"><div>${esc($('tutup').value)}</div><div class="sp">${ttd?`<img src="${ttd}" alt="">`:''}</div><u>${esc($('pn').value)}</u>${ct?`<div style="font-size:10pt">${esc(ct)}</div>`:''}</div>`;
+ save();
+}
+$('mode').addEventListener('change',()=>{setMode(mode());render()});
+$('ttd2').onchange=e=>rd(e.target,v=>ttd=v);
 ldT();fillT();
 $('dpdf').onclick=pdf;
 $('djson').onclick=()=>{const o={};F.forEach(k=>o[k]=$(k).value);o.logo=logo;o.ttd=ttd;dl('data-'+fname('json'),new Blob([JSON.stringify(o,null,2)],{type:'application/json'}))};
 $('ljson').onclick=()=>$('fjson').click();
-$('fjson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);F.forEach(k=>{if(typeof o[k]==='string')$(k).value=o[k]});logo=typeof o.logo==='string'?o.logo:'';ttd=typeof o.ttd==='string'?o.ttd:'';render();msg('Data dimuat.')}catch(x){msg('File JSON tidak valid.')}};r.readAsText(f);e.target.value=''};
-load();render();
+$('fjson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);F.forEach(k=>{if(typeof o[k]==='string')$(k).value=o[k]});logo=typeof o.logo==='string'?o.logo:'';ttd=typeof o.ttd==='string'?o.ttd:'';setMode(mode());render();msg('Data dimuat.')}catch(x){msg('File JSON tidak valid.')}};r.readAsText(f);e.target.value=''};
+load();setMode(mode());render();
 </script>
 </body>
 </html>
