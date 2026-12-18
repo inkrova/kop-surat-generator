@@ -1,6 +1,6 @@
 # Kop Surat Generator
 
-Alat sederhana berbasis web untuk membuat **kop surat** dan **surat resmi** berbahasa Indonesia, lengkap dengan template, nomor surat otomatis, dan unduh PDF. Satu file HTML, tanpa instalasi, tanpa server.
+Alat sederhana berbasis web untuk membuat **surat resmi** maupun **surat lamaran kerja** berbahasa Indonesia, lengkap dengan template, nomor surat otomatis, dan unduh PDF. Satu file HTML, tanpa instalasi, tanpa server.
 
 **Demo:** https://inkrova.github.io/kop-surat-generator/
 
