@@ -53,6 +53,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
  .paper{box-shadow:none;margin:0}
 }
 </style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
 <div class="app">
@@ -96,8 +97,10 @@ Demikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapka
   <label>Gambar tanda tangan / stempel (opsional)</label><input type="file" id="ttd" accept="image/*">
   <label>Tembusan (satu per baris, opsional)</label><textarea id="tem"></textarea>
  </details>
- <div class="bar"><button class="p" id="reset">Contoh baru</button><button id="theme">Mode gelap/terang</button></div>
- <div class="hint">Data tersimpan otomatis di browser ini. Untuk PDF: gunakan menu Export → PDF pada halaman artifact. Atur margin ke “None” jika diminta.</div>
+ <div class="bar"><button class="p" id="dpdf">Unduh PDF</button><button id="djson">Simpan data</button><button id="ljson">Muat data</button><input type="file" id="fjson" accept=".json,application/json" hidden></div>
+ <div class="bar"><button id="reset">Contoh baru</button><button id="theme">Mode gelap/terang</button></div>
+ <div class="hint" id="msg" role="status"></div>
+ <div class="hint">Data tersimpan otomatis di browser ini. File JSON dipakai untuk mencadangkan atau memindahkan isi surat ke perangkat lain.</div>
 </div>
 <div class="wrap"><div class="paper" id="paper"></div></div>
 </div>
@@ -141,6 +144,29 @@ $('ttd').onchange=e=>rd(e.target,v=>ttd=v);
 F.forEach(k=>$(k).addEventListener('input',render));
 $('reset').onclick=()=>{try{localStorage.removeItem('surat-v1')}catch(e){}location.reload()};
 $('theme').onclick=()=>{const r=document.documentElement,dk=getComputedStyle(r).getPropertyValue('--bg').trim()==='#14171d';r.setAttribute('data-theme',dk?'light':'dark')};
+const msg=t=>{$('msg').textContent=t};
+let DL=null;
+(async()=>{try{if(typeof claude!=='undefined')DL=await claude.use('downloads')}catch(e){}})();
+async function dl(name,blob){
+ if(DL){try{await DL.save({filename:name,data:blob});msg('Tersimpan: '+name)}catch(e){msg(e&&e.code==='declined'?'Unduhan dibatalkan.':'Gagal menyimpan file.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Diunduh: '+name);
+}
+const fname=ext=>('surat-'+nomor().replace(/[\/\\]+/g,'-')+'.'+ext);
+async function pdf(){
+ if(!window.html2pdf){msg('Library PDF belum termuat, coba lagi sebentar.');return}
+ msg('Membuat PDF...');
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:170mm;background:#fff';
+ const c=$('paper').cloneNode(true);c.removeAttribute('id');c.style.cssText='width:170mm;min-height:0;padding:0;margin:0;box-shadow:none';
+ host.appendChild(c);document.body.appendChild(host);
+ try{
+  const blob=await html2pdf().set({margin:[18,20,18,20],image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.sign','tr']}}).from(c).outputPdf('blob');
+  await dl(fname('pdf'),blob);
+ }catch(e){msg('Gagal membuat PDF.')}finally{host.remove()}
+}
+$('dpdf').onclick=pdf;
+$('djson').onclick=()=>{const o={};F.forEach(k=>o[k]=$(k).value);o.logo=logo;o.ttd=ttd;dl('data-'+fname('json'),new Blob([JSON.stringify(o,null,2)],{type:'application/json'}))};
+$('ljson').onclick=()=>$('fjson').click();
+$('fjson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);F.forEach(k=>{if(typeof o[k]==='string')$(k).value=o[k]});logo=typeof o.logo==='string'?o.logo:'';ttd=typeof o.ttd==='string'?o.ttd:'';render();msg('Data dimuat.')}catch(x){msg('File JSON tidak valid.')}};r.readAsText(f);e.target.value=''};
 load();render();
 </script>
 </body>
