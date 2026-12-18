@@ -59,6 +59,13 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 <div class="app">
 <div class="panel" id="form">
  <h1>Pembuat Surat Resmi</h1>
+ <details open><summary>0. Template surat</summary>
+  <label>Template</label><select id="tpl"></select>
+  <div class="bar"><button class="p" id="tapply">Pakai template</button><button id="tdel">Hapus template saya</button></div>
+  <label>Simpan surat ini sebagai template (beri nama)</label>
+  <div class="row"><input id="tname" placeholder="mis. Penawaran Banner"><button id="tsave">Simpan template</button></div>
+  <div class="hint">Template menyimpan kode surat, perihal, tujuan, pembuka, isi, dan penutup. Teks dalam [kurung siku] tinggal diganti.</div>
+ </details>
  <details open><summary>1. Kop surat</summary>
   <label>Logo (opsional)</label><input type="file" id="logo" accept="image/*">
   <label>Nama instansi / perusahaan</label><input id="org" value="NAMA PERUSAHAAN ANDA">
@@ -76,6 +83,7 @@ button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
   </div>
   <div class="row"><div><label>Tanggal</label><input type="date" id="tgl"></div><div><label>Kota</label><input id="kota" value="Jakarta"></div></div>
   <div class="hint" id="nomorHint"></div>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" id="auto" checked style="width:auto"> Naikkan nomor urut otomatis setelah unduh PDF</label>
   <div class="row"><div><label>Lampiran</label><input id="lamp" value="-"></div><div><label>Sifat</label><input id="sifat" value="Biasa"></div></div>
   <label>Perihal</label><input id="hal" value="Pemberitahuan">
  </details>
@@ -148,8 +156,8 @@ const msg=t=>{$('msg').textContent=t};
 let DL=null;
 (async()=>{try{if(typeof claude!=='undefined')DL=await claude.use('downloads')}catch(e){}})();
 async function dl(name,blob){
- if(DL){try{await DL.save({filename:name,data:blob});msg('Tersimpan: '+name)}catch(e){msg(e&&e.code==='declined'?'Unduhan dibatalkan.':'Gagal menyimpan file.')}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Diunduh: '+name);
+ if(DL){try{await DL.save({filename:name,data:blob});msg('Tersimpan: '+name);return true}catch(e){msg(e&&e.code==='declined'?'Unduhan dibatalkan.':'Gagal menyimpan file.');return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Diunduh: '+name);return true;
 }
 const fname=ext=>('surat-'+nomor().replace(/[\/\\]+/g,'-')+'.'+ext);
 async function pdf(){
@@ -160,9 +168,87 @@ async function pdf(){
  host.appendChild(c);document.body.appendChild(host);
  try{
   const blob=await html2pdf().set({margin:[18,20,18,20],image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.sign','tr']}}).from(c).outputPdf('blob');
-  await dl(fname('pdf'),blob);
+  if(await dl(fname('pdf'),blob)&&$('auto').checked)bump();
  }catch(e){msg('Gagal membuat PDF.')}finally{host.remove()}
 }
+function bump(){const m=$('nu').value.match(/^(\D*)(\d+)(\D*)$/);if(!m)return;$('nu').value=m[1]+String(+m[2]+1).padStart(m[2].length,'0')+m[3];render();msg('PDF tersimpan. Nomor surat berikutnya: '+nomor())}
+const TF=['kode','hal','tuj','buka','isi','tutup'];
+const TPL=[
+{n:'Surat Penawaran',kode:'SP',hal:'Penawaran [Produk/Jasa]',tuj:`Bapak/Ibu [Nama]
+[Jabatan], [Perusahaan]
+di Tempat`,buka:'Dengan hormat,',isi:`Sehubungan dengan kebutuhan [produk/jasa] di [nama perusahaan penerima], bersama ini kami mengajukan penawaran dengan rincian berikut:
+
+1. Produk/jasa: [uraian]
+2. Harga: Rp [nominal] ([terbilang])
+3. Waktu pengerjaan: [jumlah] hari kerja
+4. Pembayaran: [sistem pembayaran]
+5. Masa berlaku penawaran: [jumlah] hari sejak tanggal surat ini
+
+Demikian penawaran ini kami sampaikan. Besar harapan kami untuk dapat bekerja sama. Atas perhatian Bapak/Ibu, kami ucapkan terima kasih.`,tutup:'Hormat kami,'},
+{n:'Surat Pemberitahuan',kode:'PMB',hal:'Pemberitahuan [Topik]',tuj:`Bapak/Ibu [Nama/Pihak Terkait]
+di Tempat`,buka:'Dengan hormat,',isi:`Dengan ini kami memberitahukan bahwa [isi pemberitahuan], yang berlaku mulai [tanggal].
+
+[Penjelasan tambahan bila perlu.]
+
+Demikian pemberitahuan ini kami sampaikan untuk dapat dimaklumi. Terima kasih atas perhatian dan kerja samanya.`,tutup:'Hormat kami,'},
+{n:'Surat Undangan',kode:'UND',hal:'Undangan [Nama Acara]',tuj:`Bapak/Ibu [Nama]
+di Tempat`,buka:'Dengan hormat,',isi:`Dalam rangka [nama acara], kami mengundang Bapak/Ibu untuk hadir pada:
+
+Hari/Tanggal: [hari, tanggal]
+Waktu: [jam] WIB s.d. selesai
+Tempat: [lokasi]
+Acara: [agenda]
+
+Mengingat pentingnya acara tersebut, kami berharap kehadiran Bapak/Ibu tepat waktu. Atas perhatian dan kehadirannya, kami ucapkan terima kasih.`,tutup:'Hormat kami,'},
+{n:'Surat Permohonan',kode:'PRM',hal:'Permohonan [Perihal]',tuj:`Bapak/Ibu [Nama]
+[Jabatan/Instansi]
+di Tempat`,buka:'Dengan hormat,',isi:`Sehubungan dengan [latar belakang], melalui surat ini kami mengajukan permohonan [uraian permohonan] dengan keterangan sebagai berikut:
+
+[Rincian permohonan]
+
+Demikian permohonan ini kami sampaikan. Besar harapan kami agar permohonan ini dapat dikabulkan. Atas perhatian dan kebijaksanaan Bapak/Ibu, kami ucapkan terima kasih.`,tutup:'Hormat kami,'},
+{n:'Surat Kuasa',kode:'SKU',hal:'Surat Kuasa',tuj:'Pihak yang berkepentingan',buka:'Yang bertanda tangan di bawah ini:',isi:`Nama: [nama pemberi kuasa]
+Jabatan: [jabatan]
+Alamat: [alamat]
+
+Dengan ini memberikan kuasa kepada:
+
+Nama: [nama penerima kuasa]
+Jabatan: [jabatan]
+Alamat: [alamat]
+
+Untuk dan atas nama pemberi kuasa melaksanakan [uraian kuasa].
+
+Demikian surat kuasa ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.`,tutup:'Pemberi kuasa,'},
+{n:'Surat Keterangan',kode:'SKET',hal:'Surat Keterangan',tuj:'Yang bersangkutan',buka:'Yang bertanda tangan di bawah ini menerangkan bahwa:',isi:`Nama: [nama]
+Jabatan: [jabatan]
+Alamat: [alamat]
+
+Benar yang bersangkutan adalah [uraian keterangan], terhitung sejak [tanggal].
+
+Demikian surat keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.`,tutup:'Hormat kami,'},
+{n:'Pengingat Pembayaran',kode:'TGH',hal:'Pengingat Pembayaran Invoice [Nomor]',tuj:`Bapak/Ibu [Nama]
+[Perusahaan]
+di Tempat`,buka:'Dengan hormat,',isi:`Terima kasih atas kepercayaan Bapak/Ibu kepada kami. Kami ingin mengingatkan bahwa pembayaran atas invoice berikut belum kami terima:
+
+Nomor invoice: [nomor]
+Tanggal invoice: [tanggal]
+Jumlah tagihan: Rp [nominal]
+Jatuh tempo: [tanggal]
+
+Mohon pembayaran dapat dilakukan ke rekening [bank, nomor rekening, atas nama] paling lambat [tanggal]. Apabila pembayaran sudah dilakukan, mohon abaikan surat ini dan kirimkan bukti transfer kepada kami.
+
+Demikian kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.`,tutup:'Hormat kami,'}
+];
+let CT=[];
+function ldT(){try{CT=JSON.parse(localStorage.getItem('surat-tpl-v1')||'[]')}catch(e){CT=[]}if(!Array.isArray(CT))CT=[]}
+function svT(){try{localStorage.setItem('surat-tpl-v1',JSON.stringify(CT))}catch(e){msg('Template tidak bisa disimpan di browser ini.')}}
+function fillT(){const s=$('tpl'),cur=s.value;s.innerHTML='<option value="">- Pilih template -</option><optgroup label="Bawaan">'+TPL.map((t,i)=>`<option value="b${i}">${esc(t.n)}</option>`).join('')+'</optgroup>'+(CT.length?'<optgroup label="Template saya">'+CT.map((t,i)=>`<option value="c${i}">${esc(String(t.n))}</option>`).join('')+'</optgroup>':'');s.value=cur}
+function getT(v){if(!v)return null;return v[0]==='b'?TPL[+v.slice(1)]:CT[+v.slice(1)]}
+$('tapply').onclick=()=>{const t=getT($('tpl').value);if(!t){msg('Pilih template dulu.');return}TF.forEach(k=>{if(typeof t[k]==='string')$(k).value=t[k]});render();msg('Template dipakai: '+t.n)};
+$('tsave').onclick=()=>{const n=$('tname').value.trim();if(!n){msg('Isi nama template dulu.');return}const t={n};TF.forEach(k=>t[k]=$(k).value);const i=CT.findIndex(x=>x.n===n);if(i>=0)CT[i]=t;else CT.push(t);svT();fillT();$('tpl').value='c'+(i>=0?i:CT.length-1);$('tname').value='';msg('Template disimpan: '+n)};
+$('tdel').onclick=()=>{const v=$('tpl').value;if(!v||v[0]!=='c'){msg('Pilih salah satu template buatanmu untuk dihapus.');return}const i=+v.slice(1),t=CT[i];CT.splice(i,1);svT();fillT();msg('Template dihapus: '+(t?t.n:''))};
+ldT();fillT();
 $('dpdf').onclick=pdf;
 $('djson').onclick=()=>{const o={};F.forEach(k=>o[k]=$(k).value);o.logo=logo;o.ttd=ttd;dl('data-'+fname('json'),new Blob([JSON.stringify(o,null,2)],{type:'application/json'}))};
 $('ljson').onclick=()=>$('fjson').click();
